@@ -59,10 +59,11 @@ def _merged_controller_params(robot_version: str) -> str:
     # the controller manager runs in the `base` namespace: use fully-qualified node names
     params = {f'/{BASE_NS}/{node}': value for node, value in params.items()}
 
-    out = tempfile.NamedTemporaryFile('w', prefix=f'fbot_controllers_{robot_version}_', suffix='.yaml', delete=False)
-    yaml.safe_dump(params, out)
-    out.close()
-    return out.name
+    # fixed path, overwritten on every launch (a new temp file per launch piled up in /tmp)
+    path = os.path.join(tempfile.gettempdir(), f'fbot_controllers_{robot_version}.yaml')
+    with open(path, 'w') as out:
+        yaml.safe_dump(params, out)
+    return path
 
 
 def _launch_setup(context, *args, **kwargs):

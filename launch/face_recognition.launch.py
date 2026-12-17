@@ -2,10 +2,10 @@
 
 camera.launch.py is only included with use_camera:=true (default false), so that a task
 that already includes camera.launch.py does not start it (and the point cloud
-reconstruction) twice. use_remote applies to both the recognition node and the camera:
-when true they run on the Jetson, and camera.launch.py runs the point cloud
-reconstruction here. use_realsense / use_femtobolt select which camera driver
-camera.launch.py starts (off by default, the cameras already run as a service on the Jetson).
+reconstruction) twice. use_remote:=true (default) runs the recognition node on the Jetson; the
+camera drivers always run there as the fbot_camera service, so camera.launch.py only
+reconstructs the point clouds here. use_realsense / use_femtobolt start drivers only with
+use_remote:=false on the Jetson itself.
 """
 import os
 
@@ -23,7 +23,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'use_remote',
             default_value='true',
-            description='If should run the recognition (and the camera, with use_camera) on the remote Jetson machine'
+            description='If should run the recognition node on the remote Jetson machine (camera drivers always run there as a service)'
         ),
         DeclareLaunchArgument(
             'use_realsense',

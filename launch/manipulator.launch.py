@@ -3,7 +3,7 @@
 Task launches that manipulate include this next to boris.launch.py:
 
     ros2 launch fbot_bringup manipulator.launch.py                         # xArm6, real arm
-    ros2 launch fbot_bringup manipulator.launch.py robot_ip:=192.168.1.185
+    ros2 launch fbot_bringup manipulator.launch.py robot_ip:=192.168.4.208
     ros2 launch fbot_bringup manipulator.launch.py xarm_fake:=true          # no arm needed (fake controllers)
     ros2 launch fbot_bringup manipulator.launch.py arm_type:=wx200          # Interbotix WidowX 200 (option)
 

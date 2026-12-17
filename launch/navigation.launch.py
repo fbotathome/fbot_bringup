@@ -6,7 +6,6 @@ Use boris.launch.py use_navigation:=true to start everything at once.
 
   ros2 launch fbot_bringup navigation.launch.py map_file:=lab_2026_2.yaml
   ros2 launch fbot_bringup navigation.launch.py use_slam:=true
-  ros2 launch fbot_bringup navigation.launch.py use_keepout_zones:=true
 
 The robot footprint is taken from fbot_description/config/robot/<robot_version>.yaml
 (key `footprint`) and written into the Nav2 params (leaf key `footprint`).
@@ -26,7 +25,7 @@ def _launch_setup(context, *args, **kwargs):
     nav_share = get_package_share_directory('fbot_navigation')
 
     use_slam = LaunchConfiguration('use_slam').perform(context).lower() == 'true'
-    # SLAM mode needs allow_unknown + a lighter MPPI (see the header of hockuyos_slam_params.yaml)
+    # SLAM mode uses its own Nav2 params (fbot_navigation param/slam_params.yaml)
     params_name = 'slam_params.yaml' if use_slam else 'hockuyos_params.yaml'
     params_file = os.path.join(nav_share, 'param', params_name)
 
@@ -46,7 +45,6 @@ def _launch_setup(context, *args, **kwargs):
         PythonLaunchDescriptionSource(os.path.join(nav_share, 'launch', 'navigation.launch.py')),
         launch_arguments={
             'use_slam': LaunchConfiguration('use_slam'),
-            'use_keepout': LaunchConfiguration('use_keepout_zones'),
             'map_file': LaunchConfiguration('map_file'),
             'params_file': params_with_footprint,
             'use_rviz': LaunchConfiguration('use_navigation_rviz'),
@@ -61,7 +59,6 @@ def generate_launch_description():
         DeclareLaunchArgument('use_slam', default_value='false', description='Run slam_toolbox instead of AMCL + map'),
         DeclareLaunchArgument('map_file', default_value='lab_2026_2.yaml',
                               description='Map yaml inside fbot_navigation/maps (or an absolute path)'),
-        DeclareLaunchArgument('use_keepout_zones', default_value='false', description='Enable keepout zone filter'),
         DeclareLaunchArgument('use_navigation_rviz', default_value='false', description='Start RViz2 with the nav config'),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('robot_version', default_value='v2', description='BORIS version (footprint source)'),

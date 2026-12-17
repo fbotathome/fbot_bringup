@@ -1,15 +1,14 @@
-"""
-Reconstrói a nuvem de pontos colorida a partir das imagens comprimidas
-publicadas por uma câmera em outra máquina.
+"""Rebuild the colored point cloud from the compressed images published by a camera
+running on another machine (the cameras run as a service on the Jetson).
 
-Saídas (em /<camera>/reconstructed/):
-    depth/image_raw   profundidade descomprimida
-    color/image_raw   cor descomprimida (só com compressed_color:=true)
-    points            nuvem XYZRGB
+Outputs (under /<camera>/reconstructed/):
+    depth/image_raw   decompressed depth
+    color/image_raw   decompressed color (only with compressed_color:=true)
+    points            XYZRGB point cloud
 
-Exemplos:
-    ros2 launch <pacote> pointcloud_reconstruction.launch.py camera_name:=femtobolt
-    ros2 launch <pacote> pointcloud_reconstruction.launch.py camera_name:=realsense
+Normally included by camera.launch.py (use_remote:=true). Examples:
+    ros2 launch fbot_bringup pointcloud_reconstruction.launch.py camera_name:=femtobolt
+    ros2 launch fbot_bringup pointcloud_reconstruction.launch.py camera_name:=realsense
 """
 
 from launch import LaunchDescription
@@ -17,10 +16,10 @@ from launch.actions import DeclareLaunchArgument, OpaqueFunction
 from launch_ros.actions import ComposableNodeContainer, Node
 from launch_ros.descriptions import ComposableNode
 
-# Tópico da profundidade ALINHADA à cor, relativo a /<camera>
+# Depth topic ALIGNED to the color image, relative to /<camera>
 DEFAULT_DEPTH_TOPICS = {
-    'femtobolt': 'depth/image_raw',                    # com depth_registration:=true
-    'realsense': 'aligned_depth_to_color/image_raw',   # com align_depth.enable:=true
+    'femtobolt': 'depth/image_raw',                    # with depth_registration:=true
+    'realsense': 'aligned_depth_to_color/image_raw',   # with align_depth.enable:=true
 }
 
 
@@ -32,8 +31,8 @@ def launch_setup(context):
 
     if not depth_rel:
         raise RuntimeError(
-            f"Não sei o tópico de profundidade alinhada da câmera '{cam}'. "
-            "Passe depth_topic:=<tópico relativo a /<camera>>."
+            f"Unknown aligned depth topic for camera '{cam}'. "
+            "Pass depth_topic:=<topic relative to /<camera>>."
         )
 
     base = f'/{cam}'
@@ -81,13 +80,11 @@ def launch_setup(context):
                         ('rgb/image_rect_color', color_topic),
                         ('depth_registered/image_rect', f'{out}/depth/image_raw'),
                         ('points', f'{out}/points'),
-                        
                     ],
                     parameters=[{
                         'queue_size': 30,
                         'exact_sync': False,
                     }],
-
                 ),
             ],
             output='screen',
@@ -101,12 +98,12 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'camera_name', default_value='femtobolt',
-            description='Nome da câmera (femtobolt ou realsense)'),
+            description='Camera name (femtobolt or realsense)'),
         DeclareLaunchArgument(
             'compressed_color', default_value='true',
-            description='Usa a cor comprimida (true) ou a crua (false)'),
+            description='Use the compressed color (true) or the raw color (false)'),
         DeclareLaunchArgument(
             'depth_topic', default_value='',
-            description='Tópico da profundidade alinhada, relativo à câmera (vazio = padrão da câmera)'),
+            description='Aligned depth topic, relative to the camera (empty = camera default)'),
         OpaqueFunction(function=launch_setup),
     ])
