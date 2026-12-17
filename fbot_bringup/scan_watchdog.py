@@ -1,6 +1,7 @@
 """Warn loudly when navigation runs without laser data on /scan.
 
-AMCL and slam_toolbox read /scan (published only by the Sick LMS). Without it the
+AMCL and slam_toolbox read /scan (published only by the Sick LMS, a systemd service
+on the robot). Without it the
 'map' frame never appears and Nav2 just repeats "Timed out waiting for transform".
 This node explains why, and also hints when scans are fine but the robot has not
 been localized yet (no map -> odom).
@@ -83,7 +84,7 @@ class ScanWatchdog(Node):
                     'AMCL / SLAM cannot localize: the "map" frame will not exist',
                     'and Nav2 will keep "Timed out waiting for transform".',
                     '-> Is the Sick turned ON and plugged in?',
-                    '-> Did you launch with use_sick:=true ?',
+                    '-> Is the Sick systemd service running on the robot?',
                 ]))
                 self.last_scan_warn = now
         self.scan_ok = scan_ok
