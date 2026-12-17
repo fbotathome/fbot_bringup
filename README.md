@@ -79,7 +79,7 @@ ros2 launch fbot_bringup manipulator.launch.py                             # the
 |--------|--------|
 | `boris.launch.py` | everything below, selected with `use_*` flags |
 | `base.launch.py` | `robot_state_publisher`, `ros2_control` (hoverboard), diff-drive controller. Run alone for a drive test |
-| `sensors.launch.py` | two Hokuyo lasers (`/scan2`, `/scan3`), BNO055 IMU, optional Sick (`/scan`, `sick.launch.py`) |
+| `sensors.launch.py` | two Hokuyo lasers (`/scan2`, `/scan3`), BNO055 IMU. The Sick (`/scan`) runs as a systemd service on the robot (`sick.launch.py` to run it by hand) |
 | `localization.launch.py` | EKF, owner of `odom -> base_footprint` |
 | `navigation.launch.py` | Nav2 (AMCL + map) or SLAM, nav only |
 | `neck.launch.py` | neck controller + face |

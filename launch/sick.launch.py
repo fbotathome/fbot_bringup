@@ -1,6 +1,7 @@
 """Sick LMS1xx laser (sick_scan_xd). Publishes /scan in frame sick_laser.
 
-Normally started by sensors.launch.py use_sick:=true. Driver settings (IP,
+On the robot it runs as a systemd service, so boris.launch.py does not start it;
+use this launch only to run the Sick by hand. Driver settings (IP,
 angles, ...) are in config/sick_lms_1xx.launch, the sick_scan_xd launch format.
 """
 import os
