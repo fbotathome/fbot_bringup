@@ -119,11 +119,11 @@ def generate_launch_description():
         'align_depth.enable': 'true',
         'enable_color': 'true',
         'enable_depth': 'true',
-        'pointcloud.enable': 'true',
+        'pointcloud.enable': 'false',
     }
 
     femtobolt_launch_args = {
-        'camera_namespace': 'fbot_vision',
+#        'camera_namespace': 'fbot_vision',
         'camera_name': 'femtobolt',
         'enable_color': 'true',
         'enable_depth': 'true',
@@ -131,8 +131,8 @@ def generate_launch_description():
         'depth_registration': 'true',
         'align_mode': 'SW',
         'enable_frame_sync': 'true',
-        'enable_point_cloud': 'true',
-        'enable_colored_point_cloud': 'true',
+        'enable_point_cloud': 'false',
+        'enable_colored_point_cloud': 'false',
 
         # Resolution (profile confirmed in the driver's list)
         'color_width': '1280',
