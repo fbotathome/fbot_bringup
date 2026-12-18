@@ -1,64 +1,66 @@
+"""Nav2 (AMCL + planners + costmaps) or SLAM, on top of an ALREADY RUNNING robot.
+
+This launch does NOT start the robot description, ros2_control, sensors or EKF.
+Use boris.launch.py use_navigation:=true to start everything at once.
+
+
+  ros2 launch fbot_bringup navigation.launch.py map_file:=lab_2026_2.yaml
+  ros2 launch fbot_bringup navigation.launch.py use_slam:=true
+
+The robot footprint is taken from fbot_description/config/robot/<robot_version>.yaml
+(key `footprint`) and written into the Nav2 params (leaf key `footprint`).
+"""
 import os
 
-from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, DeclareLaunchArgument
-from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.conditions import IfCondition, UnlessCondition
-from launch.substitutions import LaunchConfiguration
-
+import yaml
 from ament_index_python.packages import get_package_share_directory
+from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.launch_description_sources import PythonLaunchDescriptionSource
+from launch.substitutions import LaunchConfiguration
+from nav2_common.launch import RewrittenYaml
+
+
+def _launch_setup(context, *args, **kwargs):
+    nav_share = get_package_share_directory('fbot_navigation')
+
+    use_slam = LaunchConfiguration('use_slam').perform(context).lower() == 'true'
+    # SLAM mode uses its own Nav2 params (fbot_navigation param/slam_params.yaml)
+    params_name = 'slam_params.yaml' if use_slam else 'hockuyos_params.yaml'
+    params_file = os.path.join(nav_share, 'param', params_name)
+
+    robot_version = LaunchConfiguration('robot_version').perform(context)
+    footprint_file = os.path.join(get_package_share_directory('fbot_description'), 'config', 'robot', f'{robot_version}.yaml')
+    with open(footprint_file) as f:
+        footprint = yaml.safe_load(f)['footprint']
+
+    params_with_footprint = RewrittenYaml(
+        source_file=params_file,
+        root_key='',
+        param_rewrites={'footprint': footprint},
+        convert_types=False,
+    )
+
+    nav = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(nav_share, 'launch', 'navigation.launch.py')),
+        launch_arguments={
+            'use_slam': LaunchConfiguration('use_slam'),
+            'map_file': LaunchConfiguration('map_file'),
+            'params_file': params_with_footprint,
+            'use_rviz': LaunchConfiguration('use_navigation_rviz'),
+            'use_sim_time': LaunchConfiguration('use_sim_time'),
+        }.items(),
+    )
+    return [nav]
+
 
 def generate_launch_description():
-
-    use_keepout_arg = DeclareLaunchArgument(
-            'use_keepout_zones',
-            default_value='false',
-            description='Parameter to include or not keepout zones on the navigation'
-        )
-    
-    use_rviz_arg = DeclareLaunchArgument(
-            'use_navigation_rviz',
-            default_value='false',
-            description='Parameter to launch rviz or not'
-        )
-    
-    use_description_arg = DeclareLaunchArgument(
-            'use_description',
-            default_value='false',
-            description='Parameter to wether to use the robot description or not'
-        )
-
-    use_description = LaunchConfiguration("use_description")
-    use_navigation_rviz = LaunchConfiguration("use_navigation_rviz")
-
-    navigation = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(get_package_share_directory("fbot_navigation"), 'launch', 'navigation.launch.py')
-
-        ),
-        launch_arguments={
-            'use_description': use_description,
-            'use_rviz': use_navigation_rviz
-        }.items(),
-        condition=UnlessCondition(LaunchConfiguration('use_keepout_zones')),
-
-    )
-
-    navigation_keepout = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(
-            os.path.join(get_package_share_directory("fbot_navigation"), 'launch', 'navigation_keepout.launch.py')
-        ),
-        launch_arguments={
-            'use_description': use_description,
-            'use_rviz': use_navigation_rviz
-        }.items(),
-        condition=IfCondition(LaunchConfiguration('use_keepout_zones')),
-    )
-
     return LaunchDescription([
-        use_keepout_arg,
-        use_rviz_arg,
-        use_description_arg,
-        navigation,
-        navigation_keepout
+        DeclareLaunchArgument('use_slam', default_value='false', description='Run slam_toolbox instead of AMCL + map'),
+        DeclareLaunchArgument('map_file', default_value='lab_2026_2.yaml',
+                              description='Map yaml inside fbot_navigation/maps (or an absolute path)'),
+        DeclareLaunchArgument('use_navigation_rviz', default_value='false', description='Start RViz2 with the nav config'),
+        DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument('robot_version', default_value='v2', description='BORIS version (footprint source)'),
+        OpaqueFunction(function=_launch_setup),
     ])
