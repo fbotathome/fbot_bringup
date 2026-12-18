@@ -15,6 +15,7 @@ navigation / neck launches), plus manipulator.launch.py when they use the arm.
    |- sensors.launch.py       Hokuyo x2, IMU            (use_lasers, use_imu)
    |- localization.launch.py  EKF                       (use_localization)
    |- navigation.launch.py    Nav2 / SLAM               (use_navigation, use_slam)
+   |- min_velocity_filter     /cmd_vel_raw -> /cmd_vel   (use_navigation, from fbot_navigation)
    |- scan_watchdog           warns if /scan is missing  (use_navigation + use_scan_watchdog)
    '- neck.launch.py          neck_controller + face    (use_neck)
 
@@ -55,7 +56,7 @@ def generate_launch_description():
         DeclareLaunchArgument('arm_z_position', default_value='0.315', description='Arm plate height on the torso [m]'),
         DeclareLaunchArgument('use_navigation', default_value='false', description='Nav2 (or SLAM with use_slam)'),
         DeclareLaunchArgument('use_slam', default_value='false', description='slam_toolbox instead of AMCL + map'),
-        DeclareLaunchArgument('map_file', default_value='lab_2026_2.yaml', description='Map in fbot_navigation/maps'),
+        DeclareLaunchArgument('map_file', default_value='CBR_2.yaml', description='Map in fbot_navigation/maps'),
         DeclareLaunchArgument('use_navigation_rviz', default_value='false', description='RViz2 with the nav config'),
         DeclareLaunchArgument('use_scan_watchdog', default_value='true', description='With navigation: banner when /scan (Sick) is missing or the robot is not localized'),
     ]
@@ -78,6 +79,13 @@ def generate_launch_description():
         'use_navigation_rviz': lc('use_navigation_rviz'),
         'robot_version': lc('robot_version'),
     })
+    # Nav2 publishes on /cmd_vel_raw (fbot_navigation use_min_vel_filter, default true):
+    # this filter raises the small commands and forwards them to /cmd_vel.
+    min_velocity_filter = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(
+            get_package_share_directory('fbot_navigation'), 'launch', 'min_velocity_filter.launch.py')),
+        condition=IfCondition(lc('use_navigation')),
+    )
     neck = include('neck.launch.py', condition=IfCondition(lc('use_neck')))
     scan_watchdog = Node(
         package='fbot_bringup', executable='scan_watchdog', output='screen',
@@ -86,4 +94,4 @@ def generate_launch_description():
         ])),
     )
 
-    return LaunchDescription(declared + [base, sensors, localization, navigation, neck, scan_watchdog])
+    return LaunchDescription(declared + [base, sensors, localization, navigation, min_velocity_filter, neck, scan_watchdog])
